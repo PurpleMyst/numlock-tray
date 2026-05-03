@@ -1,9 +1,6 @@
 # Rust build output
 /target/
 
-# Generated icon resources
-/resources/numlock_on.ico
-/resources/numlock_off.ico
 
 # Rust backup files
 **/*.rs.bk
