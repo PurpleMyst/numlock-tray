@@ -111,16 +111,22 @@ pub unsafe fn show_context_menu(hwnd: HWND) {
     }
 
     let quit_wide = util::to_u16s("Quit");
-    AppendMenuW(hmenu, MF_STRING, CMD_QUIT, quit_wide.as_ptr());
+    if AppendMenuW(hmenu, MF_STRING, CMD_QUIT, quit_wide.as_ptr()) == 0 {
+        DestroyMenu(hmenu);
+        return;
+    }
 
     SetForegroundWindow(hwnd);
 
     let mut pt: POINT = std::mem::zeroed();
-    GetCursorPos(&mut pt);
+    if GetCursorPos(&mut pt) == 0 {
+        DestroyMenu(hmenu);
+        return;
+    }
 
     TrackPopupMenu(
         hmenu,
-        TPM_LEFTALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON,
+        TPM_RIGHTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON,
         pt.x,
         pt.y,
         0,
