@@ -3,6 +3,9 @@ use windows_sys::core::GUID;
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::UI::Shell::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
+use windows_sys::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+};
 
 use crate::util;
 
@@ -111,12 +114,11 @@ pub unsafe fn show_context_menu(hwnd: HWND) {
     }
 
     let quit_wide = util::to_u16s("Quit");
+
     if AppendMenuW(hmenu, MF_STRING, CMD_QUIT, quit_wide.as_ptr()) == 0 {
         DestroyMenu(hmenu);
         return;
     }
-
-    SetForegroundWindow(hwnd);
 
     let mut pt: POINT = std::mem::zeroed();
     if GetCursorPos(&mut pt) == 0 {
@@ -124,9 +126,36 @@ pub unsafe fn show_context_menu(hwnd: HWND) {
         return;
     }
 
+    // Get the monitor work area, excluding the taskbar.
+    let monitor = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+    let mut mi: MONITORINFO = std::mem::zeroed();
+    mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+
+    if GetMonitorInfoW(monitor, &mut mi) != 0 {
+        // If the click is on the taskbar, clamp the anchor point back into
+        // the usable desktop area. This avoids the menu being placed under
+        // the taskbar.
+        pt.x = pt.x.clamp(mi.rcWork.left, mi.rcWork.right - 1);
+        pt.y = pt.y.clamp(mi.rcWork.top, mi.rcWork.bottom - 1);
+    }
+
+    // Make the hidden owner temporarily topmost so the popup wins the Z-order
+    // fight against the taskbar.
+    SetWindowPos(
+        hwnd,
+        HWND_TOPMOST,
+        0,
+        0,
+        0,
+        0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+    );
+
+    SetForegroundWindow(hwnd);
+
     TrackPopupMenu(
         hmenu,
-        TPM_RIGHTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON,
+        TPM_RIGHTALIGN | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON | TPM_WORKAREA,
         pt.x,
         pt.y,
         0,
@@ -135,6 +164,16 @@ pub unsafe fn show_context_menu(hwnd: HWND) {
     );
 
     PostMessageW(hwnd, WM_NULL, 0, 0);
+
+    SetWindowPos(
+        hwnd,
+        HWND_NOTOPMOST,
+        0,
+        0,
+        0,
+        0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+    );
 
     DestroyMenu(hmenu);
     set_focus(hwnd);
