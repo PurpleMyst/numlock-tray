@@ -1,0 +1,5 @@
+#define IDI_NUMLOCK_ON  100
+#define IDI_NUMLOCK_OFF 101
+
+IDI_NUMLOCK_ON  ICON  "numlock_on.ico"
+IDI_NUMLOCK_OFF ICON  "numlock_off.ico"

@@ -1,0 +1,41 @@
+# Rust build output
+/target/
+
+# Generated icon resources
+/resources/numlock_on.ico
+/resources/numlock_off.ico
+
+# Rust backup files
+**/*.rs.bk
+
+# Windows build artifacts
+*.exe
+*.pdb
+*.ilk
+*.obj
+*.lib
+*.exp
+*.dll
+
+# Resource compiler intermediate files
+*.res
+
+# Logs
+*.log
+
+# Editor / IDE
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local env/config
+.env
+.env.*
